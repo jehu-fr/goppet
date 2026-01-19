@@ -54,35 +54,31 @@ func New(placeholderDir string) (*Avatar, error) {
 	// "Kass boca cerrada ojos cerrados.png" -> Closed Mouth, Closed Eyes
 	// Also supporting the other naming convention found in the dir just in case
 
-	files := map[State][]string{
-		StateOpenEyesOpenMouth:     {"Kass boca abierta ojos abiertos .png", "openmouth_openeyes.png"},
-		StateClosedEyesOpenMouth:   {"Kass boca abierta ojos cerrados .png", "openmouth_closedeyes.png"},
-		StateOpenEyesClosedMouth:   {"Kass boca cerrada ojos abiertos .png", "closedmouth_openeyes.png"},
-		StateClosedEyesClosedMouth: {"Kass boca cerrada ojos cerrados.png", "closedmouth_closedeyes.png"},
+	files := map[State]string{
+		StateOpenEyesOpenMouth:     "openmouth_openeyes.png",
+		StateClosedEyesOpenMouth:   "openmouth_closedeyes.png",
+		StateOpenEyesClosedMouth:   "closedmouth_openeyes.png",
+		StateClosedEyesClosedMouth: "closedmouth_closedeyes.png",
 	}
 
-	for state, potentialNames := range files {
+	for state, name := range files {
 		var img *ebiten.Image
+		fullPath := filepath.Join(placeholderDir, name)
 
-		loaded := false
-		for _, name := range potentialNames {
-			fullPath := filepath.Join(placeholderDir, name)
-			// Check if exists
-			if _, err := os.Stat(fullPath); err == nil {
-				img, _, err = ebitenutil.NewImageFromFile(fullPath)
-				if err != nil {
-					log.Printf("Failed to load image %s: %v", name, err)
-					continue
-				}
-				loaded = true
-				break
+		// Check if exists
+		if _, err := os.Stat(fullPath); err == nil {
+			img, _, err = ebitenutil.NewImageFromFile(fullPath)
+			if err != nil {
+				log.Printf("Failed to load image %s: %v", name, err)
+				// Fallback will be created below
 			}
 		}
-		if !loaded {
+
+		if img == nil {
 			// Create a fallback placeholder image if not found
 			img = ebiten.NewImage(200, 200)
 			img.Fill(image.Black) // Placeholder color
-			log.Printf("Warning: Could not load image for state %d", state)
+			log.Printf("Warning: Could not load image for state %d (%s)", state, name)
 		}
 		a.images[state] = img
 	}
