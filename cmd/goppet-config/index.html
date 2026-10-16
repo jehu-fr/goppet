@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goppet Config</title>
+<style>
+  :root {
+    --bg: #1e1e24; --panel: #27272f; --panel2: #2f2f39; --fg: #e8e8ef;
+    --muted: #9a9aa8; --accent: #6c8cff; --border: #3a3a45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 12px;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  main {
+    max-width: 1100px; margin: 0 auto; padding: 24px;
+    display: grid; gap: 20px;
+  }
+  section {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px;
+  }
+  section h2 { margin: 0 0 14px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--panel2); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px;
+    font: inherit;
+  }
+  input[type=checkbox] { width: auto; }
+  .check { display: flex; align-items: center; gap: 8px; }
+  .check label { margin: 0; color: var(--fg); }
+  #drop {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 26px;
+    text-align: center; color: var(--muted); cursor: pointer; transition: .15s;
+  }
+  #drop.hover { border-color: var(--accent); background: rgba(108,140,255,.08); }
+  #thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .thumb {
+    width: 92px; text-align: center; font-size: 11px; color: var(--muted);
+    word-break: break-all;
+  }
+  .thumb img {
+    width: 92px; height: 92px; object-fit: contain;
+    background: repeating-conic-gradient(#3a3a45 0 25%, #2f2f39 0 50%) 50%/16px 16px;
+    border-radius: 6px; border: 1px solid var(--border);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td input, td select { padding: 5px 7px; }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 7px;
+    padding: 9px 15px; font: inherit; cursor: pointer;
+  }
+  button.secondary { background: var(--panel2); border: 1px solid var(--border); color: var(--fg); }
+  button.small { padding: 4px 9px; font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  textarea { min-height: 260px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .steps { color: var(--muted); font-size: 12.5px; margin: 0; padding-left: 18px; }
+  .steps li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Goppet Config</h1>
+  <p>Build a pack, then export it and run <code>scripts/build.sh</code>.</p>
+</header>
+<main>
+
+  <section>
+    <h2>1. Images</h2>
+    <div id="drop">Drop your PNGs here, or click to choose files</div>
+    <input id="file" type="file" accept="image/png" multiple hidden>
+    <div id="thumbs"></div>
+    <p class="hint">Typically four images: mouth open/closed &times; eyes open/closed.</p>
+  </section>
+
+  <section>
+    <h2>2. Expressions</h2>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Image</th><th>Eyes</th><th>Mouth</th><th></th></tr>
+      </thead>
+      <tbody id="exprBody"></tbody>
+    </table>
+    <div class="row" style="margin-top:12px">
+      <button class="secondary small" onclick="addExpression()">+ Add expression</button>
+    </div>
+    <p class="hint">Add extra expressions (e.g. a surprise face) and trigger them from the keyboard or the HTTP API.</p>
+  </section>
+
+  <section>
+    <h2>3. Settings</h2>
+    <div class="grid">
+      <div><label>Character name</label><input id="name" type="text" value="Kass"></div>
+      <div><label>Window title</label><input id="title" type="text" value="Goppet - PNGTuber"></div>
+      <div><label>Width</label><input id="winWidth" type="number" value="800"></div>
+      <div><label>Height</label><input id="winHeight" type="number" value="600"></div>
+      <div><label>Audio threshold</label><input id="threshold" type="number" step="0.005" value="0.02"></div>
+      <div><label>Attack</label><input id="attack" type="text" value="50ms"></div>
+      <div><label>Release</label><input id="release" type="text" value="300ms"></div>
+      <div><label>Mouth flap</label><input id="flap" type="text" value="90ms"></div>
+      <div><label>Background color</label><input id="background" type="text" value="#1e1e28"></div>
+      <div><label>Blink min</label><input id="blinkMin" type="text" value="2s"></div>
+      <div><label>Blink max</label><input id="blinkMax" type="text" value="6s"></div>
+      <div><label>Blink duration</label><input id="blinkDur" type="text" value="160ms"></div>
+      <div><label>Float amplitude</label><input id="floatAmp" type="number" step="0.5" value="6"></div>
+      <div><label>Float speed</label><input id="floatSpeed" type="number" step="0.1" value="0.5"></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="check"><input id="resizable" type="checkbox" checked><label for="resizable">Resizable</label></div>
+      <div class="check"><input id="transparent" type="checkbox"><label for="transparent">Transparent background</label></div>
+      <div class="check"><input id="alwaysOnTop" type="checkbox" checked><label for="alwaysOnTop">Always on top</label></div>
+      <div class="check"><input id="floatEnabled" type="checkbox" checked><label for="floatEnabled">Idle float</label></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="check"><input id="httpEnabled" type="checkbox"><label for="httpEnabled">Enable trigger API</label></div>
+      <div style="min-width:220px"><label>Trigger API address</label><input id="httpAddr" type="text" value="127.0.0.1:8787"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. config.yaml</h2>
+    <textarea id="yaml" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="secondary" onclick="regenerate()">Regenerate from form</button>
+      <div class="spacer"></div>
+      <button onclick="exportPack()">Export pack (.zip)</button>
+    </div>
+    <ol class="steps" style="margin-top:12px">
+      <li>Export the zip and extract it into the repository's <code>pack/</code> folder (replace the existing files).</li>
+      <li>Run <code>./scripts/build.sh</code> to produce <code>dist/goppet.exe</code>.</li>
+    </ol>
+  </section>
+
+</main>
+<script>
+const images = {};      // filename -> data URL
+let expressions = [];   // {name, image, eyes, mouth}
+let yamlDirty = false;
+
+const $ = id => document.getElementById(id);
+
+// ---- images ---------------------------------------------------------------
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => addFiles(e.target.files));
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.add('hover');
+}));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault(); drop.classList.remove('hover');
+}));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+function addFiles(files) {
+  let pending = 0;
+  [...files].filter(f => /image\/(png|jpeg|gif|webp)/.test(f.type)).forEach(f => {
+    pending++;
+    const reader = new FileReader();
+    reader.onload = () => {
+      images[f.name] = reader.result;
+      if (!expressions.some(x => x.image === f.name)) {
+        expressions.push(guessExpression(f.name));
+      }
+      if (--pending === 0) { renderAll(); }
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function guessExpression(filename) {
+  const n = filename.toLowerCase();
+  const eyesClosed = /closed\s*eyes|closedeyes|eyes[_ -]?closed|ojos?\s*cerrad/.test(n);
+  const mouthOpen = /open\s*mouth|openmouth|mouth[_ -]?open|boca\s*abierta/.test(n);
+  let name;
+  if (!eyesClosed && !mouthOpen) name = 'idle';
+  else if (eyesClosed && !mouthOpen) name = 'blink';
+  else if (!eyesClosed && mouthOpen) name = 'talk';
+  else name = 'talk_blink';
+  if (expressions.some(x => x.name === name)) name = uniqueName(name);
+  return { name, image: filename, eyes: eyesClosed ? 'closed' : 'open', mouth: mouthOpen ? 'open' : 'closed' };
+}
+
+function uniqueName(base) {
+  let i = 2;
+  while (expressions.some(x => x.name === base + i)) i++;
+  return base + i;
+}
+
+function addExpression() {
+  const first = Object.keys(images)[0] || '';
+  expressions.push({ name: uniqueName('expression'), image: first, eyes: 'open', mouth: 'closed' });
+  renderAll();
+}
+
+function removeExpression(i) { expressions.splice(i, 1); renderAll(); }
+
+// ---- rendering ------------------------------------------------------------
+function renderAll() { renderThumbs(); renderExpressions(); syncYAML(); }
+
+function renderThumbs() {
+  $('thumbs').innerHTML = Object.entries(images).map(([name, url]) =>
+    `<div class="thumb"><img src="${url}" alt=""><div>${esc(name)}</div></div>`).join('');
+}
+
+function renderExpressions() {
+  const opts = Object.keys(images);
+  $('exprBody').innerHTML = expressions.map((e, i) => `
+    <tr>
+      <td><input type="text" value="${esc(e.name)}" oninput="upd(${i},'name',this.value)"></td>
+      <td><select onchange="upd(${i},'image',this.value)">
+        ${opts.map(o => `<option value="${esc(o)}" ${o === e.image ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+      </select></td>
+      <td><select onchange="upd(${i},'eyes',this.value)">
+        ${['open','closed'].map(o => `<option ${o === e.eyes ? 'selected' : ''}>${o}</option>`).join('')}
+      </select></td>
+      <td><select onchange="upd(${i},'mouth',this.value)">
+        ${['open','closed'].map(o => `<option ${o === e.mouth ? 'selected' : ''}>${o}</option>`).join('')}
+      </select></td>
+      <td><button class="secondary small" onclick="removeExpression(${i})">&times;</button></td>
+    </tr>`).join('');
+}
+
+function upd(i, key, value) {
+  expressions[i][key] = value;
+  if (key === 'name' || key === 'image') renderExpressions();
+  syncYAML();
+}
+
+// ---- yaml -----------------------------------------------------------------
+function yquote(s) {
+  s = String(s);
+  return /^[A-Za-z0-9_./ -]+$/.test(s) && s.trim() === s && s !== '' ? s : JSON.stringify(s);
+}
+const num = id => ($(id).value === '' ? 0 : Number($(id).value));
+const raw = id => $(id).value;
+const bool = id => $(id).checked;
+
+function buildYAML() {
+  const L = [];
+  L.push(`name: ${yquote(raw('name'))}`);
+  L.push('window:');
+  L.push(`  width: ${num('winWidth')}`);
+  L.push(`  height: ${num('winHeight')}`);
+  L.push(`  title: ${yquote(raw('title'))}`);
+  L.push(`  resizable: ${bool('resizable')}`);
+  L.push(`  transparent: ${bool('transparent')}`);
+  L.push(`  alwaysOnTop: ${bool('alwaysOnTop')}`);
+  L.push(`  background: ${yquote(raw('background'))}`);
+  L.push('audio:');
+  L.push(`  threshold: ${num('threshold')}`);
+  L.push(`  attack: ${raw('attack')}`);
+  L.push(`  release: ${raw('release')}`);
+  L.push(`  flap: ${raw('flap')}`);
+  L.push('blink:');
+  L.push(`  min: ${raw('blinkMin')}`);
+  L.push(`  max: ${raw('blinkMax')}`);
+  L.push(`  duration: ${raw('blinkDur')}`);
+  L.push('idle:');
+  L.push('  float:');
+  L.push(`    enabled: ${bool('floatEnabled')}`);
+  L.push(`    amplitude: ${num('floatAmp')}`);
+  L.push(`    speed: ${num('floatSpeed')}`);
+  L.push('control:');
+  L.push('  http:');
+  L.push(`    enabled: ${bool('httpEnabled')}`);
+  L.push(`    addr: ${yquote(raw('httpAddr'))}`);
+  L.push('expressions:');
+  for (const e of expressions) {
+    L.push(`  - { name: ${yquote(e.name)}, image: ${yquote(e.image)}, eyes: ${e.eyes}, mouth: ${e.mouth} }`);
+  }
+  L.push('triggers: []');
+  return L.join('\n') + '\n';
+}
+
+function syncYAML() {
+  if (yamlDirty) return;
+  $('yaml').value = buildYAML();
+}
+
+function regenerate() { yamlDirty = false; syncYAML(); }
+
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', syncYAML);
+  el.addEventListener('change', syncYAML);
+});
+$('yaml').addEventListener('input', () => { yamlDirty = true; });
+
+// ---- export ---------------------------------------------------------------
+async function exportPack() {
+  const yaml = $('yaml').value;
+  if (expressions.length === 0 && !yamlDirty) { alert('Add at least one image first.'); return; }
+  const res = await fetch('/api/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ yaml, images }),
+  });
+  if (!res.ok) { alert('Export failed:\n\n' + await res.text()); return; }
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'goppet-pack.zip';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+syncYAML();
+</script>
+</body>
+</html>

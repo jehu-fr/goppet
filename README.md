@@ -1,50 +1,166 @@
 # Goppet - Go PNGTuber
 
-Goppet is a lightweight PNGTuber software written in Go. It uses [Ebiten](https://ebitengine.org/) for 2D graphics and [Malgo](https://github.com/gen2brain/malgo) for microphone input processing.
+Goppet is a lightweight PNGTuber application written in Go. It uses
+[Ebiten](https://ebitengine.org/) for 2D graphics and detects voice with the
+microphone to switch between expressions, giving the illusion that the
+character is talking.
 
 ## Features
-- **Microphone Reactivity**: Character mouth opens when the microphone volume exceeds a threshold.
-- **Auto-Blinking**: Character eyes blink periodically at random intervals.
-- **Low Resource Usage**: Designed to run efficiently alongside heavy games/applications.
+
+- **Microphone reactivity** — while the microphone level exceeds a configurable
+  threshold the mouth flaps open/closed so the character looks like they are
+  talking.
+- **Auto-blinking** — eyes close periodically at random intervals.
+- **Idle animation** — the character gently "floats" up and down.
+- **Configuration-driven** — window, audio, blink, idle, images and triggers
+  are all described in a single `config.yaml`.
+- **Self-contained binary** — the config and images are embedded into the
+  executable, so the finished app is a single file you can just run.
+- **Extensible** — keyboard triggers and an optional local HTTP trigger API
+  (usable from a Stream Deck or a script) sit behind small interfaces.
+- **Low resource usage** — one textured quad per frame and a linear scan of the
+  audio buffer.
 
 ## Requirements
-- Go 1.21 or higher
-- GCC (for cgo, required by Malgo)
-- WSL2 (Ubuntu) or Windows
 
-## Setup & Installation
+- Go 1.24 or higher.
+- To *run* the finished app: Windows.
+- No C toolchain is required: the Windows build uses a pure-Go audio backend
+  and Ebiten's cgo-free path, so `CGO_ENABLED=0` cross-compilation works from
+  Debian/WSL.
 
-1. **Install Dependencies**
-   Since this project uses CGO (for audio), ensure you have `gcc` installed (`sudo apt install build-essential` on Ubuntu/WSL).
-   
-   Run the following to download Go modules:
-   ```bash
-   go mod tidy
-   ```
-   *Note: If `go mod tidy` fails, try manually installing the packages:*
-   ```bash
-   go get github.com/hajimehoshi/ebiten/v2
-   go get github.com/gen2brain/malgo
-   ```
+## Quick start
 
-2. **Assets**
-   Place your images in the `placeholder` folder (or configure the path in `main.go`).
-   The software looks for specific image naming conventions or the default file names provided in the source code (`internal/avatar/avatar.go`).
+```bash
+# 1. Build the player and the config tool (Windows binaries by default).
+./scripts/build.sh
+#   -> dist/goppet.exe
+#   -> dist/goppet-config.exe
+```
 
-   **Default states:**
-   - Open Eyes, Closed Mouth (Idle)
-   - Closed Eyes, Closed Mouth (Blink)
-   - Open Eyes, Open Mouth (Ref talking)
-   - Closed Eyes, Open Mouth (Talking + Blink)
+The repository ships with a working `pack/` (config + images), so
+`dist/goppet.exe` runs as-is. Double-click it, or:
 
-3. **Running the App**
-   ```bash
-   go run .
-   ```
+```bash
+./dist/goppet.exe            # on Windows
+./dist/goppet.exe -debug     # with an on-screen debug overlay
+```
 
 ## Configuration
-- **Microphone Sensitivity**: Adjust `threshold` in `internal/avatar/avatar.go`.
-- **Blink Rate**: Adjust `blinkInterval` in `internal/avatar/avatar.go`.
+
+Everything lives in a **pack**: a folder containing `config.yaml` and the
+expression images. The pack is embedded into the binary at build time.
+
+```
+pack/
+  config.yaml
+  closedmouth_openeyes.png   # idle
+  closedmouth_closedeyes.png # blink
+  openmouth_openeyes.png     # talking
+  openmouth_closedeyes.png   # talking + blink
+```
+
+`config.yaml` (abridged):
+
+```yaml
+name: Kass
+window: { width: 800, height: 600, background: "#1e1e28", transparent: false, alwaysOnTop: true }
+audio:  { threshold: 0.02, attack: 50ms, release: 300ms, flap: 90ms }
+blink:  { min: 2s, max: 6s, duration: 160ms }
+idle:   { float: { enabled: true, amplitude: 6, speed: 0.5 } }
+control: { http: { enabled: false, addr: "127.0.0.1:8787" } }
+
+expressions:
+  - { name: idle,       image: closedmouth_openeyes.png,   eyes: open,   mouth: closed }
+  - { name: blink,      image: closedmouth_closedeyes.png, eyes: closed, mouth: closed }
+  - { name: talk,       image: openmouth_openeyes.png,     eyes: open,   mouth: open   }
+  - { name: talk_blink, image: openmouth_closedeyes.png,   eyes: closed, mouth: open   }
+
+triggers:
+  - { key: "1", action: expression, target: talk, hold: 500ms }
+```
+
+Any field you omit falls back to a sensible default.
+
+### Using an external pack during development
+
+You don't need to rebuild to change the config while iterating:
+
+```bash
+go run . -pack ./pack
+```
+
+`.gitignore`d paths are not embedded, but a normal `pack/` directory is. The
+`-pack` flag overrides the embedded pack at runtime.
+
+## The config tool
+
+`cmd/goppet-config` is a small local web UI (no C dependencies):
+
+```bash
+go run ./cmd/goppet-config        # opens http://127.0.0.1:8787
+```
+
+- Drop in your PNGs; expressions are guessed from the filenames.
+- Map images to expressions and add extras (e.g. a surprise face).
+- Tune threshold, blink and float settings.
+- Edit the generated `config.yaml` directly.
+- **Export pack (.zip)**, extract it into `pack/`, then run `./scripts/build.sh`.
+
+## Triggers
+
+Two ways to fire expressions beyond talking/blinking:
+
+1. **Keyboard** — add a `triggers` entry. `hold: 0` keeps the expression while
+   the key is held; a positive `hold` shows it for that long.
+2. **HTTP API** — set `control.http.enabled: true`, then:
+
+   ```
+   GET /expressions
+   GET /trigger?name=talk&hold=500ms
+   ```
+
+   This is the simplest path to a Stream Deck button or an OBS script.
+
+## Command-line flags (player)
+
+| Flag      | Description                                        |
+|-----------|----------------------------------------------------|
+| `-pack`   | Path to a pack directory (overrides the embedded one) |
+| `-debug`  | Show FPS / level / expression overlay              |
+
+## Project layout
+
+```
+main.go                 Player entry point (embeds pack/)
+pack/                   Authored pack: config.yaml + images
+cmd/goppet-config/      Config tool (local web UI)
+cmd/imgproc/            Optional image downscaler
+internal/config/        Config types, defaults, validation
+internal/pack/          Loads config.yaml from embedded FS or a directory
+internal/audio/         Microphone Source + platform backends
+internal/input/         Keyboard triggers -> events
+internal/anim/          Idle animations (float)
+internal/avatar/        Expression resolver + renderer
+internal/control/       State machine + HTTP trigger API
+scripts/build.sh        Cross-compiles both binaries
+docs/PLAN.md            Design notes and roadmap
+```
+
+## Optional: shrink large images
+
+```bash
+go run ./cmd/imgproc -in placeholder -out pack -max 1024
+```
+
+## Design notes
+
+See [`docs/PLAN.md`](docs/PLAN.md) for the architecture and roadmap. In short:
+inputs (mic, keyboard, HTTP) produce events, a controller maps events to an
+expression, and the avatar renders the current expression plus animation
+layers. New input sources and animations can be added without touching the
+renderer.
 
 ## License
+
 MIT

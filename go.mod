@@ -1,10 +1,12 @@
 module goppet
 
-go 1.22.0
+go 1.24.0
 
 require (
 	github.com/gen2brain/malgo v0.11.23
 	github.com/hajimehoshi/ebiten/v2 v2.8.5
+	golang.org/x/image v0.35.0
+	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (

@@ -1,0 +1,50 @@
+# Goppet pack configuration.
+#
+# This file is embedded into the binary together with the images in this
+# directory. Any field you omit falls back to a sensible default.
+
+name: Kass
+
+window:
+  width: 800
+  height: 600
+  title: Goppet - PNGTuber
+  resizable: true
+  transparent: false   # set true for a see-through background
+  alwaysOnTop: true
+  background: "#1e1e28" # window background color (ignored when transparent)
+
+audio:
+  threshold: 0.02      # raise if the mouth opens on background noise
+  attack: 50ms         # how fast the mouth opens
+  release: 300ms       # how long it stays open after you stop talking
+  flap: 90ms           # how fast the mouth opens/closes while talking
+
+blink:
+  min: 2s              # shortest gap between blinks
+  max: 6s              # longest gap between blinks
+  duration: 160ms      # how long the eyes stay closed
+
+idle:
+  float:
+    enabled: true
+    amplitude: 6       # pixels
+    speed: 0.5         # bob cycles per second
+
+control:
+  http:
+    enabled: false     # set true to enable the trigger API (Stream Deck)
+    addr: "127.0.0.1:8787"
+
+# Each expression maps a face state to an image file in this directory.
+# "eyes" is open|closed and "mouth" is open|closed.
+expressions:
+  - { name: idle,       image: closedmouth_openeyes.png,   eyes: open,   mouth: closed }
+  - { name: blink,      image: closedmouth_closedeyes.png, eyes: closed, mouth: closed }
+  - { name: talk,       image: openmouth_openeyes.png,     eyes: open,   mouth: open   }
+  - { name: talk_blink, image: openmouth_closedeyes.png,   eyes: closed, mouth: open   }
+
+# Keyboard triggers. "hold" of 0 means the expression stays while the key is
+# held; a positive duration shows it for that long.
+# triggers:
+#   - { key: "1", action: expression, target: talk, hold: 500ms }

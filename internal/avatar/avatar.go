@@ -1,158 +1,90 @@
+// Package avatar loads the expression images for a pack and draws the current
+// expression, scaled to fit the window and centered (plus an optional offset
+// supplied by animations).
 package avatar
 
 import (
+	"fmt"
 	"image"
 	_ "image/png"
-	"log"
 	"math"
-	"math/rand"
-	"os"
-	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
+
+	"goppet/internal/config"
+	"goppet/internal/pack"
 )
 
-// State represents the combination of eyes and mouth
-type State int
-
-const (
-	StateClosedEyesClosedMouth State = iota
-	StateOpenEyesClosedMouth
-	StateClosedEyesOpenMouth
-	StateOpenEyesOpenMouth
-)
-
+// Avatar holds the loaded expression images and the currently displayed one.
 type Avatar struct {
-	images       map[State]*ebiten.Image
-	currentState State
-
-	// Blink logic
-	blinkTimer    int
-	blinkInterval int
-	isBlinking    bool
-	blinkDuration int // How long eyes stay closed
-
-	// Talking logic
-	isTalking bool
-	threshold float64
+	cfg     config.Config
+	images  map[string]*ebiten.Image
+	current string
 }
 
-func New(placeholderDir string) (*Avatar, error) {
+// New loads all expression images referenced by the pack.
+func New(p *pack.Pack) (*Avatar, error) {
 	a := &Avatar{
-		images:        make(map[State]*ebiten.Image),
-		blinkDuration: 10,   // frames (at 60TPS, ~160ms)
-		threshold:     0.02, // Adjust sensitivity
-	}
-	a.resetBlinkTimer()
-
-	// Load images
-	// Mapping filenames based on user's placeholder directory content
-	// "Kass boca abierta ojos abiertos .png" -> Open Mouth, Open Eyes
-	// "Kass boca abierta ojos cerrados .png" -> Open Mouth, Closed Eyes
-	// "Kass boca cerrada ojos abiertos .png" -> Closed Mouth, Open Eyes
-	// "Kass boca cerrada ojos cerrados.png" -> Closed Mouth, Closed Eyes
-	// Also supporting the other naming convention found in the dir just in case
-
-	files := map[State]string{
-		StateOpenEyesOpenMouth:     "openmouth_openeyes.png",
-		StateClosedEyesOpenMouth:   "openmouth_closedeyes.png",
-		StateOpenEyesClosedMouth:   "closedmouth_openeyes.png",
-		StateClosedEyesClosedMouth: "closedmouth_closedeyes.png",
+		cfg:    p.Config,
+		images: make(map[string]*ebiten.Image, len(p.Config.Expressions)),
 	}
 
-	for state, name := range files {
-		var img *ebiten.Image
-		fullPath := filepath.Join(placeholderDir, name)
-
-		// Check if exists
-		if _, err := os.Stat(fullPath); err == nil {
-			img, _, err = ebitenutil.NewImageFromFile(fullPath)
-			if err != nil {
-				log.Printf("Failed to load image %s: %v", name, err)
-				// Fallback will be created below
-			}
+	for _, e := range p.Config.Expressions {
+		img, _, err := ebitenutil.NewImageFromFileSystem(p.FS, e.Image)
+		if err != nil {
+			return nil, fmt.Errorf("avatar: load expression %q (%s): %w", e.Name, e.Image, err)
 		}
-
-		if img == nil {
-			// Create a fallback placeholder image if not found
-			img = ebiten.NewImage(200, 200)
-			img.Fill(image.Black) // Placeholder color
-			log.Printf("Warning: Could not load image for state %d (%s)", state, name)
-		}
-		a.images[state] = img
+		a.images[e.Name] = img
 	}
 
+	// Start on the idle expression if present, otherwise the first one.
+	if name := a.cfg.ExpressionFor(true, false); name != "" {
+		a.current = name
+	} else {
+		a.current = a.cfg.Expressions[0].Name
+	}
 	return a, nil
 }
 
-func (a *Avatar) resetBlinkTimer() {
-	// Random interval between 2 and 6 seconds (assuming 60 TPS)
-	a.blinkInterval = 120 + rand.Intn(240)
-	a.blinkTimer = 0
-	a.isBlinking = false
+// SetExpression switches the displayed expression. Unknown names are ignored.
+func (a *Avatar) SetExpression(name string) {
+	if _, ok := a.images[name]; ok {
+		a.current = name
+	}
 }
 
-func (a *Avatar) Update(micLevel float64) error {
-	// Talking logic
-	a.isTalking = micLevel > a.threshold
+// Current returns the name of the displayed expression.
+func (a *Avatar) Current() string { return a.current }
 
-	// Blink logic
-	a.blinkTimer++
-	if !a.isBlinking {
-		if a.blinkTimer >= a.blinkInterval {
-			a.isBlinking = true
-			a.blinkTimer = 0
-		}
-	} else {
-		if a.blinkTimer >= a.blinkDuration {
-			a.resetBlinkTimer()
-		}
-	}
-
-	// Determine State
-	// 4 Combinations:
-	// Talking (Open Mouth) + Blinking (Closed Eyes)
-	// Talking (Open Mouth) + Not Blinking (Open Eyes)
-	// Silent (Closed Mouth) + Blinking (Closed Eyes)
-	// Silent (Closed Mouth) + Not Blinking (Open Eyes)
-
-	if a.isTalking {
-		if a.isBlinking {
-			a.currentState = StateClosedEyesOpenMouth
-		} else {
-			a.currentState = StateOpenEyesOpenMouth
-		}
-	} else {
-		if a.isBlinking {
-			a.currentState = StateClosedEyesClosedMouth
-		} else {
-			a.currentState = StateOpenEyesClosedMouth
-		}
-	}
-
-	return nil
-}
-
-func (a *Avatar) Draw(screen *ebiten.Image) {
-	img := a.images[a.currentState]
+// Draw renders the current expression onto screen, scaled to fit and centered,
+// shifted by the given pixel offset (used by animations such as floating).
+func (a *Avatar) Draw(screen *ebiten.Image, offsetX, offsetY float64) {
+	img := a.images[a.current]
 	if img == nil {
 		return
 	}
 
-	// Calculate scale to fit the window while maintaining aspect ratio
 	sw, sh := float64(screen.Bounds().Dx()), float64(screen.Bounds().Dy())
 	iw, ih := float64(img.Bounds().Dx()), float64(img.Bounds().Dy())
+	if iw == 0 || ih == 0 {
+		return
+	}
 
 	scale := math.Min(sw/iw, sh/ih)
 
 	op := &ebiten.DrawImageOptions{}
+	op.Filter = ebiten.FilterLinear
 	op.GeoM.Scale(scale, scale)
-
-	// Center the image
-	// The scaled image dimensions
-	siw, sih := iw*scale, ih*scale
-	op.GeoM.Translate((sw-siw)/2, (sh-sih)/2)
+	op.GeoM.Translate((sw-iw*scale)/2+offsetX, (sh-ih*scale)/2+offsetY)
 
 	screen.DrawImage(img, op)
+}
+
+// Bounds returns the pixel dimensions of the current expression image.
+func (a *Avatar) Bounds() image.Rectangle {
+	if img := a.images[a.current]; img != nil {
+		return img.Bounds()
+	}
+	return image.Rectangle{}
 }
