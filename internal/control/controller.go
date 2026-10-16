@@ -14,6 +14,7 @@ import (
 	"goppet/internal/anim"
 	"goppet/internal/avatar"
 	"goppet/internal/config"
+	"goppet/internal/talk"
 )
 
 // Controller drives the avatar.
@@ -21,6 +22,7 @@ type Controller struct {
 	cfg   config.Config
 	av    *avatar.Avatar
 	float *anim.Float
+	talk  *talk.Detector
 
 	// Blink state.
 	blinking   bool
@@ -50,6 +52,7 @@ func New(cfg config.Config, av *avatar.Avatar) *Controller {
 		cfg:       cfg,
 		av:        av,
 		float:     anim.NewFloat(cfg.Idle.Float),
+		talk:      talk.New(cfg.Audio.Threshold, cfg.Audio.Hangover.D()),
 		blinkNext: randomBetween(cfg.Blink.Min.D(), cfg.Blink.Max.D()),
 	}
 }
@@ -57,7 +60,8 @@ func New(cfg config.Config, av *avatar.Avatar) *Controller {
 // Update advances the controller by dt using the current raw mic level.
 func (c *Controller) Update(dt time.Duration, level float64) {
 	c.smooth(level, dt)
-	c.talking = c.smoothed > c.cfg.Audio.Threshold
+	c.talk.Update(c.smoothed, dt)
+	c.talking = c.talk.Talking()
 	c.updateMouth(dt)
 	c.updateBlink(dt)
 	c.float.Update(dt)
@@ -162,9 +166,9 @@ func (c *Controller) updateMouth(dt time.Duration) {
 func (c *Controller) flapInterval() time.Duration {
 	base := c.cfg.Audio.Flap.D()
 	if base <= 0 {
-		return 90 * time.Millisecond
+		return 140 * time.Millisecond
 	}
-	return randomBetween(base*2/3, base*4/3)
+	return randomBetween(base*4/5, base*6/5)
 }
 
 func (c *Controller) smooth(level float64, dt time.Duration) {

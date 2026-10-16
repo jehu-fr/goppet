@@ -11,14 +11,15 @@ window:
   title: Goppet - PNGTuber
   resizable: true
   transparent: false   # set true for a see-through background
-  alwaysOnTop: true
-  background: "#1e1e28" # window background color (ignored when transparent)
+  alwaysOnTop: false
+  background: "#00ff00" # window background color (ignored when transparent)
 
 audio:
   threshold: 0.02      # raise if the mouth opens on background noise
   attack: 50ms         # how fast the mouth opens
-  release: 300ms       # how long it stays open after you stop talking
-  flap: 90ms           # how fast the mouth opens/closes while talking
+  release: 80ms        # how fast the level falls back (small = snappy close)
+  flap: 140ms          # how fast the mouth opens/closes while talking
+  hangover: 100ms      # keep talking briefly through pauses (0 = instant close)
 
 blink:
   min: 2s              # shortest gap between blinks
@@ -28,7 +29,7 @@ blink:
 idle:
   float:
     enabled: true
-    amplitude: 6       # pixels
+    amplitude: 4       # pixels
     speed: 0.5         # bob cycles per second
 
 control:

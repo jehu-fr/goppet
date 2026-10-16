@@ -36,8 +36,11 @@ expressions:
 	if got := cfg.Audio.Attack.D(); got != 50*time.Millisecond {
 		t.Errorf("attack default = %v, want 50ms", got)
 	}
-	if got := cfg.Audio.Flap.D(); got != 90*time.Millisecond {
-		t.Errorf("flap default = %v, want 90ms", got)
+	if got := cfg.Audio.Flap.D(); got != 140*time.Millisecond {
+		t.Errorf("flap default = %v, want 140ms", got)
+	}
+	if got := cfg.Audio.Hangover.D(); got != 100*time.Millisecond {
+		t.Errorf("hangover default = %v, want 100ms", got)
 	}
 	if cfg.Window.Background != "#1e1e28" {
 		t.Errorf("background default = %q, want #1e1e28", cfg.Window.Background)
@@ -56,6 +59,19 @@ expressions:
 	}
 	if err := cfg.Validate(); err != nil {
 		t.Errorf("validate: %v", err)
+	}
+}
+
+func TestHangoverCanBeDisabled(t *testing.T) {
+	// An omitted hangover keeps the default, but an explicit 0 must survive
+	// ApplyDefaults so users can ask for an instant close.
+	cfg := Default()
+	if err := yaml.Unmarshal([]byte("audio:\n  hangover: 0s\n"), &cfg); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	cfg.ApplyDefaults()
+	if got := cfg.Audio.Hangover.D(); got != 0 {
+		t.Errorf("hangover = %v, want 0", got)
 	}
 }
 

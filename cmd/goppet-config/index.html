@@ -110,8 +110,9 @@
       <div><label>Height</label><input id="winHeight" type="number" value="600"></div>
       <div><label>Audio threshold</label><input id="threshold" type="number" step="0.005" value="0.02"></div>
       <div><label>Attack</label><input id="attack" type="text" value="50ms"></div>
-      <div><label>Release</label><input id="release" type="text" value="300ms"></div>
-      <div><label>Mouth flap</label><input id="flap" type="text" value="90ms"></div>
+      <div><label>Release</label><input id="release" type="text" value="80ms"></div>
+      <div><label>Mouth flap</label><input id="flap" type="text" value="140ms"></div>
+      <div><label>Hangover</label><input id="hangover" type="text" value="100ms"></div>
       <div><label>Background color</label><input id="background" type="text" value="#1e1e28"></div>
       <div><label>Blink min</label><input id="blinkMin" type="text" value="2s"></div>
       <div><label>Blink max</label><input id="blinkMax" type="text" value="6s"></div>
@@ -122,7 +123,7 @@
     <div class="row" style="margin-top:14px">
       <div class="check"><input id="resizable" type="checkbox" checked><label for="resizable">Resizable</label></div>
       <div class="check"><input id="transparent" type="checkbox"><label for="transparent">Transparent background</label></div>
-      <div class="check"><input id="alwaysOnTop" type="checkbox" checked><label for="alwaysOnTop">Always on top</label></div>
+      <div class="check"><input id="alwaysOnTop" type="checkbox"><label for="alwaysOnTop">Always on top</label></div>
       <div class="check"><input id="floatEnabled" type="checkbox" checked><label for="floatEnabled">Idle float</label></div>
     </div>
     <div class="row" style="margin-top:14px">
@@ -265,6 +266,7 @@ function buildYAML() {
   L.push(`  attack: ${raw('attack')}`);
   L.push(`  release: ${raw('release')}`);
   L.push(`  flap: ${raw('flap')}`);
+  L.push(`  hangover: ${raw('hangover')}`);
   L.push('blink:');
   L.push(`  min: ${raw('blinkMin')}`);
   L.push(`  max: ${raw('blinkMax')}`);

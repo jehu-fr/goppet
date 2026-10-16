@@ -9,7 +9,8 @@ character is talking.
 
 - **Microphone reactivity** — while the microphone level exceeds a configurable
   threshold the mouth flaps open/closed so the character looks like they are
-  talking.
+  talking. A short `hangover` bridges the gaps between words, and the mouth
+  closes again almost immediately after you stop.
 - **Auto-blinking** — eyes close periodically at random intervals.
 - **Idle animation** — the character gently "floats" up and down.
 - **Configuration-driven** — window, audio, blink, idle, images and triggers
@@ -64,8 +65,8 @@ pack/
 
 ```yaml
 name: Kass
-window: { width: 800, height: 600, background: "#1e1e28", transparent: false, alwaysOnTop: true }
-audio:  { threshold: 0.02, attack: 50ms, release: 300ms, flap: 90ms }
+window: { width: 800, height: 600, background: "#1e1e28", transparent: false, alwaysOnTop: false }
+audio:  { threshold: 0.02, attack: 50ms, release: 80ms, flap: 140ms, hangover: 100ms }
 blink:  { min: 2s, max: 6s, duration: 160ms }
 idle:   { float: { enabled: true, amplitude: 6, speed: 0.5 } }
 control: { http: { enabled: false, addr: "127.0.0.1:8787" } }
@@ -122,6 +123,20 @@ Two ways to fire expressions beyond talking/blinking:
 
    This is the simplest path to a Stream Deck button or an OBS script.
 
+## Using with OBS
+
+`window.alwaysOnTop` defaults to `false`, so the window can sit behind other
+apps and still be captured — you do not need to keep it in front of everything.
+
+- Use OBS **Window Capture** with the **Windows 10 (1903 and up)** method
+  (Windows Graphics Capture). The older BitBlt method shows black for
+  GPU-accelerated windows. **Game Capture** ("Capture specific window") also
+  works.
+- The window must not be **minimized** — a minimized window has nothing to
+  capture.
+- OBS does not preserve transparency, so for streaming keep `transparent: false`
+  and set `window.background` to a chroma-key color (e.g. `"#00ff00"`) instead.
+
 ## Command-line flags (player)
 
 | Flag      | Description                                        |
@@ -141,6 +156,7 @@ internal/pack/          Loads config.yaml from embedded FS or a directory
 internal/audio/         Microphone Source + platform backends
 internal/input/         Keyboard triggers -> events
 internal/anim/          Idle animations (float)
+internal/talk/          Voice-activity detection (threshold + hangover)
 internal/avatar/        Expression resolver + renderer
 internal/control/       State machine + HTTP trigger API
 scripts/build.sh        Cross-compiles both binaries

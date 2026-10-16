@@ -53,8 +53,8 @@ goppet/
 
 ```yaml
 name: Kass
-window:  { width: 800, height: 600, title: Goppet, resizable: true, transparent: false, alwaysOnTop: true, background: "#1e1e28" }
-audio:   { threshold: 0.02, attack: 50ms, release: 300ms, flap: 90ms, device: "" }
+window:  { width: 800, height: 600, title: Goppet, resizable: true, transparent: false, alwaysOnTop: false, background: "#1e1e28" }
+audio:   { threshold: 0.02, attack: 50ms, release: 80ms, flap: 140ms, hangover: 100ms, device: "" }
 blink:   { min: 2s, max: 6s, duration: 160ms }
 idle:    { float: { enabled: true, amplitude: 6, speed: 0.5 } }
 control: { http: { enabled: false, addr: "127.0.0.1:8787" } }
@@ -109,13 +109,14 @@ No MinGW required: both use `CGO_ENABLED=0 GOOS=windows GOARCH=amd64`.
   Windows; malgo behind `!windows && cgo`; a silent stub otherwise.
 - `internal/input`: keyboard bindings -> trigger events.
 - `internal/anim`: idle float.
+- `internal/talk`: voice-activity detection (threshold + hangover).
 - `internal/avatar`: loads expression images, resolves by eyes/mouth, renders
   scaled-to-fit + offset.
 - `internal/control`: mic attack/release smoothing, mouth flapping while
   talking, random blinking, trigger overrides, and the optional HTTP trigger API.
 - `main.go`: `-pack` / `-debug` flags, window setup from config, `go:embed`.
 - `cmd/goppet-config`: local web UI that exports a pack zip.
-- `scripts/build.sh`, `docs/PLAN.md`, unit tests for config/pack/anim.
+- `scripts/build.sh`, `docs/PLAN.md`, unit tests for config/pack/anim/talk.
 
 ## Open items / next steps
 

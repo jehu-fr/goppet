@@ -67,10 +67,16 @@ type AudioConfig struct {
 	Threshold float64 `yaml:"threshold"`
 	// Attack is how quickly the level rises toward the raw signal.
 	Attack Duration `yaml:"attack"`
-	// Release is how quickly the level falls back once the signal stops.
+	// Release is how quickly the level falls back once the signal stops. Keep
+	// this small for a snappy close; large values leave a long tail after you
+	// stop talking.
 	Release Duration `yaml:"release"`
 	// Flap is how long each open/closed mouth state lasts while talking.
 	Flap Duration `yaml:"flap"`
+	// Hangover is how long the character keeps talking after the level drops
+	// below the threshold, so brief pauses between words do not make the mouth
+	// flicker. 0 closes the mouth the instant the level drops.
+	Hangover Duration `yaml:"hangover"`
 	// Device is a reserved backend-specific device selector ("" = default).
 	Device string `yaml:"device"`
 }
@@ -157,14 +163,15 @@ func Default() Config {
 			Title:       "Goppet - PNGTuber",
 			Resizable:   true,
 			Transparent: false,
-			AlwaysOnTop: true,
+			AlwaysOnTop: false,
 			Background:  "#1e1e28",
 		},
 		Audio: AudioConfig{
 			Threshold: 0.02,
 			Attack:    Duration(50 * time.Millisecond),
-			Release:   Duration(300 * time.Millisecond),
-			Flap:      Duration(90 * time.Millisecond),
+			Release:   Duration(80 * time.Millisecond),
+			Flap:      Duration(140 * time.Millisecond),
+			Hangover:  Duration(100 * time.Millisecond),
 		},
 		Blink: BlinkConfig{
 			Min:      Duration(2 * time.Second),
@@ -211,6 +218,9 @@ func (c *Config) ApplyDefaults() {
 	if c.Audio.Flap.D() <= 0 {
 		c.Audio.Flap = def.Audio.Flap
 	}
+	// NOTE: Hangover is deliberately not defaulted here. Pack loading starts
+	// from Default() and unmarshals YAML on top, so an omitted hangover keeps
+	// the default while an explicit "hangover: 0s" stays 0 (instant close).
 	if c.Blink.Min.D() <= 0 {
 		c.Blink.Min = def.Blink.Min
 	}
