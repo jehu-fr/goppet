@@ -100,6 +100,7 @@ go run . -pack ./pack
 
 ```bash
 go run ./cmd/goppet-config        # opens http://127.0.0.1:8787
+go run ./cmd/goppet-config -no-browser
 ```
 
 - Drop in your PNGs; expressions are guessed from the filenames.
@@ -107,6 +108,9 @@ go run ./cmd/goppet-config        # opens http://127.0.0.1:8787
 - Tune threshold, blink and float settings.
 - Edit the generated `config.yaml` directly.
 - **Export pack (.zip)**, extract it into `pack/`, then run `./scripts/build.sh`.
+- Use `-addr 127.0.0.1:PORT` to change the listen address. The default is
+  loopback (`127.0.0.1:8787`); avoid binding to a public interface.
+- Use `-no-browser` to stop the tool from opening a browser automatically.
 
 ## Triggers
 
@@ -122,6 +126,8 @@ Two ways to fire expressions beyond talking/blinking:
    ```
 
    This is the simplest path to a Stream Deck button or an OBS script.
+   The default address is `127.0.0.1:8787`, so the API is only available on
+   the local machine unless you change the address.
 
 ## Using with OBS
 
